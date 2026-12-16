@@ -10,6 +10,25 @@ const idSchema = z.string().uuid();
 export function usersRouter(users: UserRepository): Router {
   const router = Router();
 
+  const preferencesSchema = z.object({
+    channels: z.array(z.enum(['email', 'sms'])).max(2).refine((channels) => new Set(channels).size === channels.length),
+    instructions: z.string().trim().max(250),
+  }).strict();
+
+  router.get('/me/delivery-preferences', async (req, res) => {
+    res.json(await users.getDeliveryPreferences(req.user!.id));
+  });
+
+  router.put('/me/delivery-preferences', async (req, res) => {
+    const preferences = preferencesSchema.parse(req.body);
+    res.json(await users.saveDeliveryPreferences(req.user!.id, preferences));
+  });
+
+  router.delete('/me/delivery-preferences', async (req, res) => {
+    await users.deleteDeliveryPreferences(req.user!.id);
+    res.status(204).end();
+  });
+
   router.get('/me', async (req, res) => {
     const user = await users.findById(req.user!.id);
     if (!user) throw notFound('User not found');

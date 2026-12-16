@@ -9,6 +9,11 @@ export const MIGRATIONS = [
      role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin')),
      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
    )`,
+  `CREATE TABLE IF NOT EXISTS delivery_preferences (
+     user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+     channels TEXT[] NOT NULL,
+     instructions TEXT NOT NULL
+   )`,
 ];
 
 export function createPool(databaseUrl: string): Pool {

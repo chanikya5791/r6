@@ -33,6 +33,11 @@ const toUser = (r: Row): UserWithHash => ({
 
 export const publicUser = ({ passwordHash: _ignored, ...user }: UserWithHash): User => user;
 
+export interface DeliveryPreferences {
+  channels: ('email' | 'sms')[];
+  instructions: string;
+}
+
 export class UserRepository {
   constructor(private readonly pool: Pool) {}
 
@@ -63,6 +68,27 @@ export class UserRepository {
       this.pool.query<{ count: string }>('SELECT count(*) FROM users'),
     ]);
     return { items: rows.map((r) => publicUser(toUser(r))), total: Number(count.rows[0].count) };
+  }
+
+  async getDeliveryPreferences(userId: string): Promise<DeliveryPreferences> {
+    const { rows } = await this.pool.query<DeliveryPreferences>(
+      'SELECT channels, instructions FROM delivery_preferences WHERE user_id = $1', [userId],
+    );
+    return rows[0] ?? { channels: [], instructions: '' };
+  }
+
+  async saveDeliveryPreferences(userId: string, preferences: DeliveryPreferences): Promise<DeliveryPreferences> {
+    const { rows } = await this.pool.query<DeliveryPreferences>(
+      `INSERT INTO delivery_preferences (user_id, channels, instructions) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id) DO UPDATE SET channels = EXCLUDED.channels, instructions = EXCLUDED.instructions
+       RETURNING channels, instructions`,
+      [userId, preferences.channels, preferences.instructions],
+    );
+    return rows[0];
+  }
+
+  async deleteDeliveryPreferences(userId: string): Promise<void> {
+    await this.pool.query('DELETE FROM delivery_preferences WHERE user_id = $1', [userId]);
   }
 
   async ping(): Promise<void> {

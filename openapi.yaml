@@ -107,6 +107,40 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+  /users/me/delivery-preferences:
+    get:
+      summary: Read the caller's delivery preferences
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Saved preferences or empty defaults
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeliveryPreferences' }
+        '401': { description: Authentication required }
+    put:
+      summary: Replace the caller's delivery preferences
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeliveryPreferences' }
+      responses:
+        '200':
+          description: Preferences saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeliveryPreferences' }
+        '400': { description: Invalid preferences }
+        '401': { description: Authentication required }
+    delete:
+      summary: Clear the caller's delivery preferences
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Preferences cleared }
+        '401': { description: Authentication required }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -129,6 +163,12 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    DeliveryPreferences:
+      type: object
+      required: [channels, instructions]
+      properties:
+        channels: { type: array, uniqueItems: true, maxItems: 2, items: { type: string, enum: [email, sms] } }
+        instructions: { type: string, maxLength: 250 }
     Health:
       type: object
       required: [status, service, checks]
